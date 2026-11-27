@@ -1,0 +1,59 @@
+AWSTemplateFormatVersion: '2010-09-09'
+Transform: AWS::Serverless-2016-10-31
+Description: >
+  customersapi
+
+  Sample SAM Template for customersapi
+
+# More info about Globals: https://github.com/awslabs/serverless-application-model/blob/master/docs/globals.rst
+Globals:
+  Function:
+    Runtime: java25
+    Architectures:
+      - x86_64
+    MemorySize: 512
+    Timeout: 30
+    Environment:
+      Variables:
+        CUSTOMERS_TABLE: !Ref CustomersTable
+
+Resources:
+  CustomersTable:
+    Type: AWS::Serverless::SimpleTable
+    Properties:
+      PrimaryKey:
+        Name: id
+        Type: Number
+  CreateCustomerFunction:
+    Type: AWS::Serverless::Function # More info about Function Resource: https://github.com/awslabs/serverless-application-model/blob/master/versions/2016-10-31.md#awsserverlessfunction
+    Properties:
+      CodeUri: customersapi
+      Handler: com.emard.aws.lambda.apis.CreateCustomerLambda::createCustomer
+      Policies:
+        - DynamoDBCrudPolicy:
+            TableName: !Ref CustomersTable
+      Events:
+        CustomerEvents:
+          Type: Api
+          Properties:
+            Path: /customers
+            Method: POST
+  ReadCustomersFunction:
+    Type: AWS::Serverless::Function 
+    Properties:
+      CodeUri: customersapi
+      Handler: com.emard.aws.lambda.apis.ReadCustomersLambda::getCustomers
+      Policies:
+        - DynamoDBReadPolicy:
+            TableName: !Ref CustomersTable
+      Events:
+        CustomerEvents:
+          Type: Api
+          Properties:
+            Path: /customers
+            Method: GET
+
+Outputs:
+  CreateCustomersAPI:
+    Description: "API Gateway endpoint url for create/get customer function"
+    Value: !Sub "https://${ServerlessRestApi}.execute-api.${AWS::Region}.amazonaws.com/Prod/customers"
